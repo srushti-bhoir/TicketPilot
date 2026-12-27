@@ -1,6 +1,6 @@
-# TicketPilot – Multi-Tool AI Support Ticket Triage Agent
+﻿# TicketPilot â€“ Multi-Tool AI Support Ticket Triage Agent
 
-TicketPilot is a Python-based AI support ticket triage agent built using the Groq API and `openai/gpt-oss-120b`.
+TicketPilot is a Python-based AI support ticket triage agent built using the Groq API and `openai/gpt-oss-20b`.
 
 For Week 2, the project was extended from a basic order-support assistant into a multi-tool agent that analyzes customer support tickets, classifies issues, retrieves relevant order information, checks refund eligibility, and flags cases requiring human follow-up.
 
@@ -16,11 +16,11 @@ For Week 2, the project was extended from a basic order-support assistant into a
 - **Error Handling:** Prevents one failed ticket from stopping the entire batch.
 ```text
 TicketPilot/
-├── agent.py
-├── main.py
-├── tickets.json
-├── README.md
-└── .gitignore
+â”œâ”€â”€ agent.py
+â”œâ”€â”€ main.py
+â”œâ”€â”€ tickets.json
+â”œâ”€â”€ README.md
+â””â”€â”€ .gitignore
 ```
 
 ## Technologies Used
@@ -78,9 +78,9 @@ python agent.py --test-cap
 | Tool | Purpose |
 |---|---|
 | `classify_ticket_category(text)` | Suggests a ticket category |
-| `lookup_order_status(order_id)` | Retrieves order status and expected delivery date |
+| `lookup_order_status(order_id, email)` | Retrieves order status and expected delivery date |
 | `lookup_customer(email)` | Retrieves customer details and associated orders |
-| `check_refund_eligibility(order_id)` | Checks refund eligibility |
+| `check_refund_eligibility(order_id, email)` | Checks refund eligibility |
 | `escalate_to_human(reason)` | Records a human follow-up flag |
 
 ## How It Works

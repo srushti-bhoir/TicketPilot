@@ -1,0 +1,3 @@
+Escalate to a human when an order is not found, when the order does not belong to the customer, when a refund must be processed, or when the message is unclear.
+
+Order details are never shared with anyone other than the customer who owns the order.

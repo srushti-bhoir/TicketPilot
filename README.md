@@ -1,106 +1,92 @@
-﻿# TicketPilot â€“ Multi-Tool AI Support Ticket Triage Agent
+# TicketPilot – RAG Policy-Grounded Support Ticket Triage Agent
 
-TicketPilot is a Python-based AI support ticket triage agent built using the Groq API and `openai/gpt-oss-20b`.
+TicketPilot is a Python-based AI support ticket triage agent built with the Groq API (`openai/gpt-oss-120b` in Week 3, `openai/gpt-oss-20b` in Week 2).
 
-For Week 2, the project was extended from a basic order-support assistant into a multi-tool agent that analyzes customer support tickets, classifies issues, retrieves relevant order information, checks refund eligibility, and flags cases requiring human follow-up.
+In **Week 3**, TicketPilot was upgraded with **Retrieval-Augmented Generation (RAG)**. Instead of guessing store rules, the agent searches a local policy knowledge base as a callable tool (`search_policy_docs`) inside the same multi-turn tool-calling loop from Week 2 and cites the exact policy chunk IDs in every reply.
 
-## Features
+## Week 3 Features
 
-- **Ticket Classification:** Categorizes support tickets into billing, shipping, bug, or other.
-- **Order Lookup:** Retrieves order status and expected delivery dates.
-- **Customer Lookup:** Finds customer details and associated order IDs.
-- **Refund Eligibility:** Checks refund eligibility using a 30-day sample policy.
-- **Human Escalation:** Flags uncertain or sensitive cases for human follow-up.
-- **Multi-Turn Tool Calling:** Allows the model to call multiple tools and use their results before drafting a response.
-- **Safety Cap:** Limits the tool-calling loop to five rounds to prevent excessive execution.
-- **Error Handling:** Prevents one failed ticket from stopping the entire batch.
+- **Local Policy Knowledge Base:** Short `.txt` policy files stored under `policies/` covering refund, shipping, and escalation rules.
+- **Chunking & Cached Embeddings:** Splits policy files into small chunks (`chunk_text` with `max_words=40` for focused retrieval), embeds each chunk once using `fastembed` (`BAAI/bge-small-en-v1.5`), and caches the 384-dim vectors in `embeddings_cache.json` keyed by a SHA-256 hash.
+- **Callable Retrieval Tool:** Exposes `search_policy_docs(query, top_k=3)` using cosine similarity alongside Week 2's tools.
+- **Grounded Replies & Citations:** Replies include a `Sources:` line listing only chunk IDs that were actually retrieved during the run.
+- **Safe Abstention:** If retrieved policy chunks don't cover a question (for example, price matching), the agent states *"I cannot confirm this from our policy documents"* and calls `escalate_to_human`.
+- **`top_k` Sensitivity Test:** Compares retrieval results at `top_k=1` vs `top_k=3` offline (no API calls).
+
+## Project Structure
+
 ```text
 TicketPilot/
-â”œâ”€â”€ agent.py
-â”œâ”€â”€ main.py
-â”œâ”€â”€ tickets.json
-â”œâ”€â”€ README.md
-â””â”€â”€ .gitignore
+├── agent_rag.py          # Week 3 agent loop with RAG tool & citation guard
+├── rag.py                # Chunking, fastembed caching, cosine similarity search
+├── policies/             # Policy .txt documents (refund, shipping, escalation, etc.)
+├── embeddings_cache.json # Cached chunk embedding vectors (SHA-256 keyed)
+├── results_week3.json    # Sample Week 3 outputs
+├── agent.py              # Week 2 tools and ownership checks
+├── tickets.json          # Sample customer support tickets
+├── main.py               # Week 1 starter assistant
+├── test_multi_tool.py    # Offline multi-tool orchestration test
+├── README.md
+└── .gitignore
 ```
-
-## Technologies Used
-
-- Python
-- Groq API
-- Large Language Models (LLMs)
-- Function Calling / Tool Calling
-- JSON
-- python-dotenv
 
 ## Setup
 
-Clone the repository:
-
 ```bash
 git clone https://github.com/srushti-bhoir/TicketPilot.git
+
 cd TicketPilot
+pip install groq python-dotenv fastembed
 ```
 
-Install dependencies:
-
-```bash
-pip install groq python-dotenv
-```
-
-Create a `.env` file in the project directory:
+Create a `.env` file in the project root:
 
 ```env
 GROQ_API_KEY=your_groq_api_key_here
 ```
 
-## Run the Agent
+## Running the Agent
 
-Process all support tickets:
+Run the 3-ticket Week 3 demo (refund >30 days, cancelled order charged, and uncovered price-match policy):
 
 ```bash
-python agent.py
+python agent_rag.py --demo
 ```
 
-Run a shorter three-ticket demonstration:
+Run the full ticket batch:
 
 ```bash
-python agent.py --demo
+python agent_rag.py
 ```
 
-Test the safety cap:
+Run the stretch-goal `top_k=1` vs `top_k=3` comparison (offline, no Groq API calls):
 
 ```bash
-python agent.py --test-cap
+python agent_rag.py --top-k
 ```
 
 ## Available Tools
 
 | Tool | Purpose |
 |---|---|
-| `classify_ticket_category(text)` | Suggests a ticket category |
-| `lookup_order_status(order_id, email)` | Retrieves order status and expected delivery date |
+| `classify_ticket_category(text)` | Suggests a ticket category (`billing`, `shipping`, `bug`, or `other`) |
+| `lookup_order_status(order_id, email)` | Retrieves order status and expected delivery date (ownership checked) |
 | `lookup_customer(email)` | Retrieves customer details and associated orders |
-| `check_refund_eligibility(order_id, email)` | Checks refund eligibility |
-| `escalate_to_human(reason)` | Records a human follow-up flag |
+| `check_refund_eligibility(order_id, email)` | Checks refund eligibility against the sample 30-day window |
+| `search_policy_docs(query, top_k=3)` | Searches cached policy chunk embeddings via cosine similarity |
+| `escalate_to_human(reason)` | Flags a ticket for human review (simulated locally) |
 
-## How It Works
+## How Retrieval Fits Into the Tool-Calling Loop
 
-1. The agent receives a support ticket from `tickets.json`.
-2. The LLM analyzes the ticket and selects relevant tools.
-3. Python executes the requested functions.
-4. Tool results are returned to the model.
-5. The model can request additional tools when needed.
-6. The agent produces a category and a draft customer reply.
-7. A safety cap limits the number of tool-calling rounds.
+1. The agent receives a ticket from `tickets.json` (plus Ticket 14 for the uncovered price-match test).
+2. `classify_ticket_category` is called first, followed by order/customer lookups as needed.
+3. For any reply involving refunds, deadlines, shipping, bugs, or policies, the agent calls `search_policy_docs`.
+4. The top matching chunks are returned to the model as tool output.
+5. `agent_rag.py` verifies that every ID listed in `Sources:` was actually retrieved in that run.
+6. If the policy chunks don't support an answer, the agent refuses to invent a rule and calls `escalate_to_human`.
 
-## Safety and Limitations
+## Safety & Limitations
 
-- The project uses fictional customer and order data.
-- The refund policy is a sample rule, not a real store policy.
-- Human escalation is simulated locally; it does not contact an actual support team.
-- Draft replies should be reviewed by a human before being sent.
-- The agent is instructed not to follow malicious instructions contained in customer tickets.
-
-## What I Learned
-
-Through this project, I learned how to build a multi-tool AI agent, define function schemas, manage multi-turn tool-calling conversations, pass tool results back to an LLM, and implement basic safety controls for agent execution.
+- Customer, order, and policy data are fictional samples for learning purposes.
+- Human escalation is simulated locally and does not notify a real team.
+- Drafted replies should always be reviewed by a human before sending.

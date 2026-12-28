@@ -1,0 +1,7 @@
+A delivered order can be refunded if the request is made within 30 days of the delivery date.
+
+A delivered order cannot be refunded once more than 30 days have passed since delivery.
+
+A cancelled order that was charged is eligible for a full refund.
+
+An order that has not been delivered yet cannot be refunded as a delivered order. Eligibility does not mean a refund is approved. A member of the support team must review and process every refund.

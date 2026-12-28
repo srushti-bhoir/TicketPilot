@@ -1,0 +1,40 @@
+[
+  {
+    "id": 4,
+    "tools": [
+      "classify_ticket_category",
+      "lookup_order_status",
+      "search_policy_docs"
+    ],
+    "sources": [
+      "refund_policy#1"
+    ],
+    "category": "billing",
+    "answer": "Category: billing\nReply: I'm sorry, but your refund request falls outside the 30\u2011day window after delivery, so it is not eligible for a refund."
+  },
+  {
+    "id": 5,
+    "tools": [
+      "lookup_order_status",
+      "classify_ticket_category",
+      "search_policy_docs"
+    ],
+    "sources": [
+      "refund_policy#2",
+      "refund_policy#3"
+    ],
+    "category": "billing",
+    "answer": "Category: billing\nReply: Our policy states that a cancelled order that was charged is eligible for a full refund; however, each refund must be reviewed and processed by a support team member."
+  },
+  {
+    "id": 14,
+    "tools": [
+      "classify_ticket_category",
+      "search_policy_docs",
+      "escalate_to_human"
+    ],
+    "sources": [],
+    "category": "other",
+    "answer": "Category: other  \nReply: I\u2019m sorry, but I cannot confirm the details of our price\u2011match policy from the available policy documents. I\u2019ve escalated this inquiry for further review."
+  }
+]

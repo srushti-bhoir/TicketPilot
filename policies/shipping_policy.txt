@@ -1,0 +1,3 @@
+An order with status Processing has not been shipped yet. The date shown on an order is the expected delivery date, not a guaranteed date.
+
+An order with status Shipped or Out for delivery is on its way. Support can share the expected delivery date with the customer who owns the order.

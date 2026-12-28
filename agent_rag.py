@@ -42,7 +42,7 @@ def run_ticket(client, ticket, max_rounds=8):
 
     for _ in range(max_rounds):
         reply = client.chat.completions.create(
-            model="openai/gpt-oss-120b", messages=messages, tools=TOOLS, temperature=0).choices[0].message
+            model="openai/gpt-oss-20b", messages=messages, tools=TOOLS, temperature=0).choices[0].message
         if not reply.tool_calls:
             if needs_policy and "search_policy_docs" not in used and not reminded:
                 reminded = True

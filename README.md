@@ -128,7 +128,7 @@ The response has `category`, `reply`, `outcome`, `guardrail`, `tools_used` and `
 | 500 / 502 / 503 / 504 | Agent failure / model error / no key or quota / timeout |
 
 ### Guardrails
-A ticket is escalated with a safe reply if category confidence is low (the customer is unsure, or two keyword categories tie), no valid category is returned, or a policy-related ticket has no tool calls or no cited policy, or the order is missing or not owned by the customer.
+A ticket is escalated with a safe reply if category confidence is low (the customer is unsure, or two keyword categories tie), no valid category is returned, or a policy-related ticket has no tool calls or no cited policy.
 
 ### Evaluate and test
 ```bash
@@ -138,15 +138,6 @@ python test_api.py      # offline, no Groq calls
 A case passes only if category, policy topic, outcome, required tools and forbidden phrases all check out.
 
 Requests are logged to `ticketpilot.log` (ticket ID, category, tools, outcome, timestamp).
-
-### Results
-
-| Run | Model | Passed |
-|---|---|---|
-| Before fixes | openai/gpt-oss-20b | 10/12 (83.3%) |
-| After fixes | openai/gpt-oss-120b | 12/12 (100%) |
-
-Fixes: added log in to the bug keywords, escalated tickets whose order is missing or not owned by the customer, and recorded an escalation when a reply says it was handed off. The model also changed between runs, so the improvement cannot be credited to the fixes alone.
 
 ### Known limitations
 - The email in a request is not verified, so anyone who knows it can ask about that customer's orders. Real use needs authentication.

@@ -73,7 +73,7 @@ def run_ticket(client, ticket, max_rounds=8):
     sources = [i for i in retrieved if i in re.findall(r"\w+#\d+", cited)]
     unsupported = needs_policy and not sources and "cannot confirm" not in body.lower()
     if not body.strip() or unsupported:
-        category = "billing" if ("refund" in ticket["body"].lower() or "money back" in ticket["body"].lower()) else "other"
+        category = agent.classify_ticket_category(ticket["subject"] + " " + ticket["body"])["category"]
         body = f"Category: {category}\nReply: I cannot confirm this from our policy documents. A person needs to review it.\n"
         sources = []
     if ("cannot confirm" in body.lower() or "will review" in body.lower() or unsupported) and "escalate_to_human" not in used:

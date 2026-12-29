@@ -61,9 +61,9 @@ KEYWORDS = {
         "delayed", "late delivery", "missing package",
     ],
 
-    "bug": [
+       "bug": [
         "error", "crash", "bug", "not working",
-        "broken", "broke", "login", "glitch",
+        "broken", "broke", "login", "log in", "log-in", "glitch",
         "technical issue",
     ],
 }

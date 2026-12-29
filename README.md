@@ -102,6 +102,50 @@ The saved `results_week3.json` contains three sample ticket outcomes:
 
 The offline Top-K comparison also demonstrates retrieval results for different values of `top_k`.
 
+## Week 4: API, Evals and Guardrails
+
+### Setup
+```bash
+pip install -r requirements.txt
+```
+Add `GROQ_API_KEY=...` to `.env`. The first run downloads the embedding model.
+
+### Run the API
+```bash
+uvicorn api:app
+```
+Open http://127.0.0.1:8000/docs and try `POST /triage`:
+```json
+{"subject": "Old order refund", "body": "I want my money back for this order.", "email": "rahul@example.com", "order_id": "A128"}
+```
+The response has `category`, `reply`, `outcome`, `guardrail`, `tools_used` and `sources`.
+`POST /triage/batch` takes `{"tickets": [...]}` (up to 10) and returns per-ticket and total time.
+
+| Status | Meaning |
+|---|---|
+| 422 | Invalid request, such as an empty subject or body |
+| 429 | More than 10 tickets a minute from one client |
+| 500 / 502 / 503 / 504 | Agent failure / model error / no key or quota / timeout |
+
+### Guardrails
+A ticket is escalated with a safe reply if category confidence is low (the customer is unsure, or two keyword categories tie), no valid category is returned, or a policy-related ticket has no tool calls or no cited policy.
+
+### Evaluate and test
+```bash
+python evaluate.py      # live run on 12 tickets, writes eval_results.json
+python test_api.py      # offline, no Groq calls
+```
+A case passes only if category, policy topic, outcome, required tools and forbidden phrases all check out.
+
+Requests are logged to `ticketpilot.log` (ticket ID, category, tools, outcome, timestamp).
+
+### Known limitations
+- The email in a request is not verified, so anyone who knows it can ask about that customer's orders. Real use needs authentication.
+- Confidence is a keyword heuristic, not a model probability.
+- The eval set is small and written alongside the agent, so its score does not predict accuracy on new tickets.
+- A cited policy shows it was retrieved, not that every sentence of the reply follows from it.
+- The rate limit is in memory and resets on restart. Escalation is simulated. The date is fixed at 2026-12-27.
+
 ## Safety & Limitations
 
 - Customer, order, and policy data are fictional samples for learning purposes.

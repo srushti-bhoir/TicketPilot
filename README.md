@@ -1,38 +1,37 @@
-# TicketPilot – RAG Policy-Grounded Support Ticket Triage Agent
+# TicketPilot – Support Ticket Triage Agent
 
-TicketPilot is a Python-based AI support ticket triage agent built using the Groq API. It combines multi-tool orchestration with Retrieval-Augmented Generation (RAG) to produce policy-grounded customer support replies.
+TicketPilot is a Python AI agent that triages customer support tickets using the Groq API. It calls tools to look up orders, retrieves company policy (RAG) before replying, and sends unclear or unsupported tickets to a human. It is available as a FastAPI endpoint and has its own evaluation set.
 
-In **Week 3**, TicketPilot was upgraded with RAG. Instead of guessing store rules, the agent searches a local policy knowledge base through a callable tool (`search_policy_docs`) inside the multi-turn tool-calling loop. Policy-related replies identify the retrieved policy chunk IDs used as sources.
+## Features
 
-## Week 3 Features
-
-- **Local Policy Knowledge Base:** Four `.txt` files stored under `policies/`, covering refund, shipping, bug, and escalation policies.
-- **Text Chunking:** Splits policy documents into smaller chunks using `chunk_text` with `max_words=40`.
-- **Cached Embeddings:** Uses FastEmbed (`BAAI/bge-small-en-v1.5`) to generate 384-dimensional embeddings and stores them in `embeddings_cache.json`, keyed by SHA-256 hashes.
-- **Callable Retrieval Tool:** Provides `search_policy_docs(query, top_k=3)` using cosine similarity.
-- **Grounded Replies:** Policy-related replies include the IDs of retrieved chunks used as sources.
-- **Safe Abstention:** When the available documents do not establish a policy, the agent avoids inventing an answer and can escalate the inquiry to a human.
-- **Top-K Sensitivity Test:** Compares `top_k=1` and `top_k=3` retrieval results offline without additional Groq API calls.
+- **API:** `POST /triage` for one ticket and `POST /triage/batch` for up to 10.
+- **Tool calling:** category classification, customer and order lookup, refund eligibility, policy search and human escalation.
+- **Policy retrieval:** four policy files are chunked (`max_words=40`), embedded with FastEmbed (`BAAI/bge-small-en-v1.5`), cached, and searched by cosine similarity.
+- **Guardrails:** input validation, rate limiting, safe error messages and forced escalation.
+- **Evaluation:** 12 tickets with expected categories, policy topics and outcomes.
+- **Logging:** each triaged ticket is written to a local log file.
 
 ## Project Structure
 
 ```text
 TicketPilot/
-├── agent_rag.py          # Week 3 RAG-enabled agent
+├── api.py                # FastAPI endpoints
+├── triage.py             # Guardrails and logging, shared by API and eval
+├── agent_rag.py          # RAG-enabled agent loop
 ├── rag.py                # Chunking, embedding cache and retrieval
-├── policies/
-│   ├── bug_policy.txt
-│   ├── escalation_policy.txt
-│   ├── refund_policy.txt
-│   └── shipping_policy.txt
+├── agent.py              # Tools and ownership checks
+├── policies/             # Bug, escalation, refund and shipping policies
 ├── embeddings_cache.json # Cached policy embeddings
-├── results_week3.json    # Saved Week 3 ticket results
-├── agent.py              # Week 2 tools and orchestration
-├── tickets.json          # Sample support tickets
+├── evaluate.py           # Runs the eval set
+├── eval_tickets.json     # Eval tickets with expected answers
+├── eval_before.json      # First eval run
+├── eval_after_120b.json  # Eval run after fixes
+├── test_api.py           # Offline API and guardrail tests
 ├── test_multi_tool.py    # Offline multi-tool test
+├── tickets.json          # Sample tickets
+├── results_week3.json    # Saved Week 3 results
 ├── main.py               # Week 1 starter assistant
-├── README.md
-└── .gitignore
+└── requirements.txt
 ```
 
 ## Setup
@@ -40,116 +39,95 @@ TicketPilot/
 ```bash
 git clone https://github.com/srushti-bhoir/TicketPilot.git
 cd TicketPilot
-pip install groq python-dotenv fastembed
+pip install -r requirements.txt
 ```
 
-Create a `.env` file in the project root:
+Create a `.env` file in the project folder:
 
 ```env
 GROQ_API_KEY=your_groq_api_key_here
 ```
 
-## Running the Agent
+The first run downloads the embedding model.
 
-Run the three-ticket Week 3 demo:
-
-```bash
-python agent_rag.py --demo
-```
-
-Run the full ticket batch:
+## Run the API
 
 ```bash
-python agent_rag.py
+python -m uvicorn api:app
 ```
 
-Run the offline Top-K comparison:
-
-```bash
-python agent_rag.py --top-k
-```
-
-The demo and full agent runs require an available Groq API quota. The Top-K comparison uses cached embeddings and does not require additional Groq API calls.
-
-## Available Tools
-
-| Tool | Purpose |
-|---|---|
-| `classify_ticket_category(text)` | Classifies tickets as billing, shipping, bug, or other |
-| `lookup_order_status(order_id, email)` | Retrieves order status with ownership verification |
-| `lookup_customer(email)` | Retrieves customer details and associated orders |
-| `check_refund_eligibility(order_id, email)` | Checks refund eligibility against the sample 30-day window |
-| `search_policy_docs(query, top_k=3)` | Retrieves relevant policy chunks using cosine similarity |
-| `escalate_to_human(reason)` | Simulates escalation for human review |
-
-## How Retrieval Fits Into the Tool-Calling Loop
-
-1. The agent receives a support ticket.
-2. It classifies the ticket and calls relevant order or customer lookup tools.
-3. When a policy-related question needs an answer, it calls `search_policy_docs`.
-4. The retrieval tool returns the most relevant policy chunks.
-5. The agent uses the retrieved information to draft a grounded reply.
-6. Retrieved chunk IDs are included as sources when used.
-7. If the documents do not establish an answer, the agent avoids inventing a rule and can escalate the inquiry.
-
-## Week 3 Test Evidence
-
-The saved `results_week3.json` contains three sample ticket outcomes:
-
-- **Ticket 4:** Refund request outside the 30-day window, with a refund-policy source.
-- **Ticket 5:** Cancelled order that was charged, with retrieved refund-policy sources.
-- **Ticket 14:** Unsupported price-match question, handled through safe abstention and human escalation.
-
-The offline Top-K comparison also demonstrates retrieval results for different values of `top_k`.
-
-## Week 4: API, Evals and Guardrails
-
-### Setup
-```bash
-pip install -r requirements.txt
-```
-Add `GROQ_API_KEY=...` to `.env`. The first run downloads the embedding model.
-
-### Run the API
-```bash
-uvicorn api:app
-```
 Open http://127.0.0.1:8000/docs and try `POST /triage`:
+
 ```json
 {"subject": "Old order refund", "body": "I want my money back for this order.", "email": "rahul@example.com", "order_id": "A128"}
 ```
-The response has `category`, `reply`, `outcome`, `guardrail`, `tools_used` and `sources`.
-`POST /triage/batch` takes `{"tickets": [...]}` (up to 10) and returns per-ticket and total time.
+
+`subject` (up to 200 characters) and `body` (up to 4000) are required. `email`, `order_id` and `id` are optional.
+
+The response contains `ticket_id`, `category`, `reply`, `outcome`, `guardrail`, `tools_used` and `sources`.
+
+The batch endpoint takes `{"tickets": [...]}` and returns each result with its time, plus the total time.
 
 | Status | Meaning |
 |---|---|
 | 422 | Invalid request, such as an empty subject or body |
 | 429 | More than 10 tickets a minute from one client |
-| 500 / 502 / 503 / 504 | Agent failure / model error / no key or quota / timeout |
+| 500 | The agent or a tool failed |
+| 502 | The model service returned an error |
+| 503 | No API key, or the model quota is used up |
+| 504 | The model took too long |
 
-### Guardrails
-A ticket is escalated with a safe reply if category confidence is low (the customer is unsure, or two keyword categories tie), no valid category is returned, or a policy-related ticket has no tool calls or no cited policy.
+## Guardrails
 
-### Evaluate and test
+A ticket gets a safe reply and goes to a human if:
+
+- category confidence is low (the customer is unsure, or two keyword categories tie)
+- no valid category is returned
+- the order is not found or does not belong to the customer
+- a policy-related ticket has no tool calls or no cited policy
+
+If a reply says the ticket was forwarded or escalated, an escalation is also recorded.
+
+## Evaluate and Test
+
 ```bash
-python evaluate.py      # live run on 12 tickets, writes eval_results.json
-python test_api.py      # offline, no Groq calls
+python evaluate.py         # live run, writes eval_results.json
+python test_api.py         # offline, no Groq calls
+python test_multi_tool.py  # offline multi-tool test
 ```
-A case passes only if category, policy topic, outcome, required tools and forbidden phrases all check out.
 
-Requests are logged to `ticketpilot.log` (ticket ID, category, tools, outcome, timestamp).
+A case passes only if the category, policy topic, outcome, required tools and forbidden phrases all check out. A full eval uses many Groq requests, so free-tier limits can stop it.
 
-### Known limitations
+### Results
+
+| Run | Model | Passed |
+|---|---|---|
+| Before fixes | openai/gpt-oss-20b | 10/12 (83.3%) |
+| After fixes | openai/gpt-oss-120b | 12/12 (100%) |
+
+Fixes: added "log in" to the bug keywords, escalated tickets whose order is missing or not owned by the customer, and recorded an escalation when a reply says it was handed off. The model also changed between runs, so the improvement cannot be credited to the fixes alone.
+
+## Logging
+
+Requests are logged to `ticketpilot.log` with the ticket ID, category, tools called, outcome and timestamp.
+
+## Run the Agent Without the API
+
+```bash
+python agent_rag.py --demo    # three sample tickets
+python agent_rag.py           # all sample tickets
+python agent_rag.py --top-k   # compare top_k 1 and 3, no Groq calls
+```
+
+The first two commands overwrite `results_week3.json`.
+
+## Known Limitations
+
 - The email in a request is not verified, so anyone who knows it can ask about that customer's orders. Real use needs authentication.
 - Confidence is a keyword heuristic, not a model probability.
 - The eval set is small and written alongside the agent, so its score does not predict accuracy on new tickets.
 - A cited policy shows it was retrieved, not that every sentence of the reply follows from it.
-- The rate limit is in memory and resets on restart. Escalation is simulated. The date is fixed at 2026-12-27.
-
-## Safety & Limitations
-
-- Customer, order, and policy data are fictional samples for learning purposes.
-- Human escalation is simulated locally and does not notify a real support team.
-- Retrieval results depend on the relevance and completeness of the available policy documents.
+- The rate limit is kept in memory and resets on restart.
+- Customer, order and policy data are fictional, and the date is fixed at 2026-12-27.
+- Human escalation is simulated and does not notify a real support team.
 - Drafted replies should be reviewed by a human before being sent.
-- Groq API request limits may affect live demo execution.

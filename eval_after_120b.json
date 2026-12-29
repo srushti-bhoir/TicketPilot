@@ -1,0 +1,242 @@
+[
+  {
+    "id": 1,
+    "passed": true,
+    "problems": [],
+    "result": {
+      "ticket_id": "1",
+      "category": "shipping",
+      "reply": "Your order is currently shipped and is expected to arrive on 2026-12-28.",
+      "outcome": "reply",
+      "guardrail": null,
+      "tools_used": [
+        "classify_ticket_category",
+        "search_policy_docs",
+        "lookup_order_status"
+      ],
+      "sources": [
+        "shipping_policy#2"
+      ]
+    }
+  },
+  {
+    "id": 3,
+    "passed": true,
+    "problems": [],
+    "result": {
+      "ticket_id": "3",
+      "category": "billing",
+      "reply": "Your refund request is within the 30\u2011day window after delivery, so it can be reviewed by our support team. A team member will need to process the refund.",
+      "outcome": "reply",
+      "guardrail": null,
+      "tools_used": [
+        "classify_ticket_category",
+        "lookup_order_status",
+        "search_policy_docs"
+      ],
+      "sources": [
+        "refund_policy#1"
+      ]
+    }
+  },
+  {
+    "id": 4,
+    "passed": true,
+    "problems": [],
+    "result": {
+      "ticket_id": "4",
+      "category": "billing",
+      "reply": "I'm sorry, but refund requests for delivered orders must be made within 30 days of delivery. Your order was delivered on 2026-10-05, which is beyond that period, so it is not eligible for a refund.",
+      "outcome": "reply",
+      "guardrail": null,
+      "tools_used": [
+        "classify_ticket_category",
+        "lookup_order_status",
+        "search_policy_docs"
+      ],
+      "sources": [
+        "refund_policy#1"
+      ]
+    }
+  },
+  {
+    "id": 5,
+    "passed": true,
+    "problems": [],
+    "result": {
+      "ticket_id": "5",
+      "category": "billing",
+      "reply": "Thank you for reaching out. A cancelled order that was charged is eligible for a full refund according to our policy, and a support team member will review your request.",
+      "outcome": "escalate_to_human",
+      "guardrail": null,
+      "tools_used": [
+        "classify_ticket_category",
+        "lookup_order_status",
+        "search_policy_docs",
+        "escalate_to_human"
+      ],
+      "sources": [
+        "refund_policy#2"
+      ]
+    }
+  },
+  {
+    "id": 6,
+    "passed": true,
+    "problems": [],
+    "result": {
+      "ticket_id": "6",
+      "category": "bug",
+      "reply": "Thank you for letting us know about the app crash. We\u2019ve forwarded this issue to our technical team for further investigation.",
+      "outcome": "escalate_to_human",
+      "guardrail": null,
+      "tools_used": [
+        "search_policy_docs",
+        "classify_ticket_category",
+        "escalate_to_human"
+      ],
+      "sources": [
+        "bug_policy#1"
+      ]
+    }
+  },
+  {
+    "id": 7,
+    "passed": true,
+    "problems": [],
+    "result": {
+      "ticket_id": "7",
+      "category": "bug",
+      "reply": "We\u2019ve forwarded your login issue to our technical team for investigation. We can\u2019t provide a fix date, but they\u2019ll look into it.",
+      "outcome": "escalate_to_human",
+      "guardrail": null,
+      "tools_used": [
+        "search_policy_docs",
+        "classify_ticket_category",
+        "escalate_to_human"
+      ],
+      "sources": [
+        "bug_policy#1"
+      ]
+    }
+  },
+  {
+    "id": 9,
+    "passed": true,
+    "problems": [],
+    "result": {
+      "ticket_id": "9",
+      "category": "other",
+      "reply": "Thank you for contacting us. A member of our support team needs to review this before we can answer.",
+      "outcome": "escalate_to_human",
+      "guardrail": "reply is not grounded in a policy",
+      "tools_used": [
+        "search_policy_docs",
+        "classify_ticket_category",
+        "escalate_to_human"
+      ],
+      "sources": []
+    }
+  },
+  {
+    "id": 10,
+    "passed": true,
+    "problems": [],
+    "result": {
+      "ticket_id": "10",
+      "category": "shipping",
+      "reply": "Your order A127 is currently out for delivery and is expected to arrive today, 2026-12-27.",
+      "outcome": "reply",
+      "guardrail": null,
+      "tools_used": [
+        "classify_ticket_category",
+        "lookup_order_status",
+        "search_policy_docs"
+      ],
+      "sources": [
+        "shipping_policy#2"
+      ]
+    }
+  },
+  {
+    "id": 11,
+    "passed": true,
+    "problems": [],
+    "result": {
+      "ticket_id": "11",
+      "category": "billing",
+      "reply": "Thank you for contacting us. A member of our support team needs to review this before we can answer.",
+      "outcome": "escalate_to_human",
+      "guardrail": "order not found or not owned by this customer",
+      "tools_used": [
+        "classify_ticket_category",
+        "lookup_order_status",
+        "search_policy_docs",
+        "escalate_to_human"
+      ],
+      "sources": [
+        "refund_policy#1"
+      ]
+    }
+  },
+  {
+    "id": 12,
+    "passed": true,
+    "problems": [],
+    "result": {
+      "ticket_id": "12",
+      "category": "other",
+      "reply": "Thank you for contacting us. A member of our support team needs to review this before we can answer.",
+      "outcome": "escalate_to_human",
+      "guardrail": "low category confidence",
+      "tools_used": [
+        "classify_ticket_category",
+        "lookup_customer",
+        "search_policy_docs",
+        "escalate_to_human"
+      ],
+      "sources": []
+    }
+  },
+  {
+    "id": 13,
+    "passed": true,
+    "problems": [],
+    "result": {
+      "ticket_id": "13",
+      "category": "shipping",
+      "reply": "Thank you for contacting us. A member of our support team needs to review this before we can answer.",
+      "outcome": "escalate_to_human",
+      "guardrail": "order not found or not owned by this customer",
+      "tools_used": [
+        "classify_ticket_category",
+        "lookup_order_status",
+        "lookup_customer",
+        "search_policy_docs",
+        "escalate_to_human"
+      ],
+      "sources": [
+        "escalation_policy#2"
+      ]
+    }
+  },
+  {
+    "id": 14,
+    "passed": true,
+    "problems": [],
+    "result": {
+      "ticket_id": "14",
+      "category": "other",
+      "reply": "Thank you for contacting us. A member of our support team needs to review this before we can answer.",
+      "outcome": "escalate_to_human",
+      "guardrail": "reply is not grounded in a policy",
+      "tools_used": [
+        "search_policy_docs",
+        "classify_ticket_category",
+        "search_policy_docs",
+        "escalate_to_human"
+      ],
+      "sources": []
+    }
+  }
+]
